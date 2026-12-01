@@ -1,0 +1,44 @@
+# Render Blueprint: free web service + free Postgres. No payment card needed.
+# Values marked `sync: false` are entered in the Render dashboard (never committed).
+services:
+  - type: web
+    name: gridstock-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    # Free instances have no pre-deploy step: migrate and seed (idempotent) on every start.
+    startCommand: python manage.py migrate --noinput && python manage.py seed_demo && gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /health/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: DATABASE_URL
+        fromDatabase:
+          name: gridstock-db
+          property: connectionString
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_SECURE
+        value: "true"
+      - key: APP_TIME_ZONE
+        value: UTC
+      - key: CORS_ALLOWED_ORIGINS # the hosted UI origin, e.g. https://gridstock-frontend.onrender.com
+        sync: false
+      - key: EVAL_ADMIN_USERNAME
+        value: demo_admin
+      - key: EVAL_ADMIN_PASSWORD
+        sync: false
+      - key: EVAL_AUDITOR_USERNAME
+        value: demo_auditor
+      - key: EVAL_AUDITOR_PASSWORD
+        sync: false
+      - key: EVAL_TECHNICIAN_USERNAME
+        value: demo_technician
+      - key: EVAL_TECHNICIAN_PASSWORD
+        sync: false
+
+databases:
+  - name: gridstock-db
+    plan: free
+    databaseName: gridstock
+    user: gridstock
